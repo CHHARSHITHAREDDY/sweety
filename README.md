@@ -1,195 +1,123 @@
 # Sweety — Blood Glucose Tracker
 
-Sweety is a full-stack web application built with **Node.js, Express, PostgreSQL, and React (Vite)** that helps diabetes patients log up to 4 blood glucose readings per day and review daily, month-to-date, and monthly reports.
+A simple full-stack app to log up to 4 blood glucose readings a day and check daily, month-to-date, and monthly reports.
 
-## Features
+Built with **Node.js**, **Express**, **PostgreSQL**, and **React (Vite)**.
 
-### Core Requirements
-- **Authentication**: Register with name, email, and password; log in with JWT sessions. Passwords are hashed using `bcrypt` (`bcryptjs`), never stored in plain text. Every query is strictly scoped to the authenticated user.
-- **Readings Management (CRUD)**: Add, view, edit, and delete readings with date, time slot (`Morning (fasting)`, `After breakfast`, `After lunch`, `After dinner`), and value in `mg/dl`.
-- **Validation (Frontend + Backend)**:
-  - Value is required → `"Please enter a glucose value."`
-  - Value must be a whole number between 40 and 600 → `"Value must be between 40 and 600 mg/dl."`
-  - Only one reading per slot per day → `"You already have an After lunch reading for this date."`
-  - Maximum 4 readings per day → `"You can add only 4 readings per day."`
-  - Date cannot be in the future → `"Date cannot be in the future."`
-- **Reports**: Select any date (up to today) to view **highest**, **lowest**, **average** (rounded to 1 decimal place), and **reading count** for:
-  - **Daily** (selected date, including the ordered list of readings with their slots)
-  - **Month-to-date** (1st of the selected month to the selected date)
-  - **Monthly** (entire previous month, handling year rollovers and leap years)
-  - Friendly empty states whenever a period has no readings.
+## What's Included
 
-### Bonus Features Included
-- **Pagination** on `GET /api/readings?page=1&limit=20` with page size controls (`10`, `20`, `50`), page indicator, total count, and date filter.
-- **Charts** using **Recharts**: responsive line chart of glucose readings across Month-to-date or Previous month, with interactive tooltip, slot filter, and subtle reference guides (`70` and `180 mg/dl`).
+- **Auth**: Sign up and log in with email/password (`bcryptjs` hashing + JWT). Users only see their own readings.
+- **Readings CRUD**: Add, view, edit, and delete readings with date, time slot (`Morning (fasting)`, `After breakfast`, `After lunch`, `After dinner`), and value in mg/dl.
+- **Validation** (enforced on both frontend and backend):
+  - Value required
+  - Whole number between `40` and `600` mg/dl
+  - One reading per slot per day
+  - Maximum `4` readings per day
+  - No future dates
+- **Reports**: Highest, lowest, average (1 decimal), and count for:
+  - Daily (selected date, lists each reading with its slot)
+  - Month-to-date (1st of month to selected date)
+  - Monthly (full previous month)
+  - Empty state shown when there are no readings
+- **Bonus features done**:
+  - Pagination on `GET /api/readings?page=1&limit=20`
+  - Line chart of monthly readings using Recharts
 
----
+## Setup
 
-## Tech Stack
-
-- **Backend**: Node.js, Express, PostgreSQL (`pg`), `bcryptjs`, `jsonwebtoken`, `cors`, `dotenv`
-- **Frontend**: React 18, Vite, Recharts, Lucide Icons
-- **Testing**: Node.js built-in test runner (`node:test`), `supertest`, `pg-mem`
-
----
-
-## Project Structure
-
-```text
-sweety/
-├── server/
-│   ├── src/
-│   │   ├── config/          # Environment loader & PostgreSQL pool
-│   │   ├── constants/       # Meal slot definitions & limits
-│   │   ├── controllers/     # Auth, Readings, Reports handlers
-│   │   ├── db/              # schema.sql, migrate.js, seed.js
-│   │   ├── middleware/      # JWT auth & error handling
-│   │   ├── routes/          # Express routers
-│   │   ├── utils/           # Date & validation helpers
-│   │   ├── app.js           # Express app factory
-│   │   └── index.js         # Server entry point
-│   ├── tests/               # Unit & API integration tests
-│   └── .env.example
-├── client/
-│   ├── src/
-│   │   ├── api/             # Fetch wrapper with JWT header
-│   │   ├── components/      # Navbar, Modal, Reports, Chart, Pagination
-│   │   ├── context/         # AuthContext
-│   │   ├── pages/           # Auth, Dashboard, Readings, Reports
-│   │   └── utils/           # Formatting & status helpers
-│   └── .env.example
-├── .env.example
-└── package.json
-```
-
----
-
-## Getting Started
-
-### 1. Prerequisites
-- **Node.js** v18+ (tested with Node v26)
-- **PostgreSQL** 14+ (local installation or hosted instance)
-
-### 2. Install Dependencies
-
-From the project root:
-
+### 1. Install dependencies
 ```bash
 npm run install:all
 ```
 
-Or separately:
-
-```bash
-cd server && npm install
-cd ../client && npm install
-```
-
-### 3. Configure Environment Variables
-
-Copy the example env files and update values for your environment:
+### 2. Environment variables
+Copy the example files and fill in your values (never commit `.env` files):
 
 ```bash
 cp server/.env.example server/.env
 cp client/.env.example client/.env
 ```
 
-See `.env.example` for every variable used:
+Variables needed (see `.env.example`):
+- `PORT` — API port (default `5000`)
+- `NODE_ENV` — `development` or `production`
+- `DATABASE_URL` — PostgreSQL connection string
+- `JWT_SECRET` — secret string for signing tokens
+- `JWT_EXPIRES_IN` — token expiry (default `7d`)
+- `CLIENT_URL` — frontend URL for CORS (default `http://localhost:5173`)
+- `VITE_API_URL` — API base path for the frontend (default `/api`)
 
-| Variable | Description | Default |
-|---|---|---|
-| `PORT` | Express API port | `5000` |
-| `NODE_ENV` | Runtime mode | `development` |
-| `DATABASE_URL` | PostgreSQL connection URI | `postgresql://postgres:postgres@localhost:5432/sweety` |
-| `JWT_SECRET` | Secret key used to sign JWT tokens | *(required, set a strong random string)* |
-| `JWT_EXPIRES_IN` | Token expiration duration | `7d` |
-| `CLIENT_URL` | Allowed CORS origin for the React app | `http://localhost:5173` |
-| `VITE_API_URL` | API base URL used by Vite client | `/api` |
-
-### 4. Set Up PostgreSQL Database
-
-Create the database:
-
-```sql
-CREATE DATABASE sweety;
-```
-
-Run the schema migration:
+### 3. Database setup & seed
+Make sure PostgreSQL is running and the database exists, then run:
 
 ```bash
 npm run db:migrate
-```
-
-Seed the database with a demo user and sample readings (covers the entire previous month and current month-to-date, leaving today's 4th slot open so you can try adding one):
-
-```bash
 npm run db:seed
 ```
 
-**Demo Account Credentials:**
+Demo login created by the seed script:
 - **Email**: `demo@sweety.app`
 - **Password**: `Sweety@123`
 
-### 5. Run the Server and Client
+It adds readings for the entire previous month and month-to-date, leaving today's 4th slot open so you can test adding one right away.
 
-Open two terminals from the project root:
+### 4. Run the app
+Open two terminals from the root folder:
 
 ```bash
-# Terminal 1 — API server (http://localhost:5000)
-npm run dev:server
-
-# Terminal 2 — React client (http://localhost:5173)
-npm run dev:client
+npm run dev:server   # http://localhost:5000
+npm run dev:client   # http://localhost:5173
 ```
 
-The Vite dev server proxies `/api/*` requests directly to `http://localhost:5000`.
-
-### 6. Run Tests
-
-The backend test suite runs unit tests for validators/date ranges and full HTTP integration tests against the Express app using an in-memory PostgreSQL engine (`pg-mem`), so tests run fast without needing an external database:
+### 5. Run tests
+Tests cover validation rules, date ranges, auth/hashing, user isolation, pagination, and reports. They use `pg-mem`, so you don't need Postgres running for tests:
 
 ```bash
 npm test
 ```
 
-To build the React frontend for production:
-
+Production build check for the frontend:
 ```bash
 npm run build:client
 ```
 
----
+## API Overview
 
-## API Endpoints
+| Method | Route | Auth | Purpose |
+| --- | --- | --- | --- |
+| POST | `/api/auth/register` | No | Create account |
+| POST | `/api/auth/login` | No | Log in, returns JWT |
+| GET | `/api/auth/me` | Yes | Current user info |
+| GET | `/api/readings?page=1&limit=20&date=` | Yes | Paginated readings |
+| POST | `/api/readings` | Yes | Add a reading |
+| PUT | `/api/readings/:id` | Yes | Update a reading |
+| DELETE | `/api/readings/:id` | Yes | Delete a reading |
+| GET | `/api/reports?date=YYYY-MM-DD` | Yes | Daily, MTD, and previous month reports |
 
-| Method | Endpoint | Auth | Description |
-|---|---|---|---|
-| `GET` | `/api/health` | No | Service health check |
-| `GET` | `/api/slots` | No | Ordered list of the 4 daily time slots |
-| `POST` | `/api/auth/register` | No | Register a new user (`name`, `email`, `password`) |
-| `POST` | `/api/auth/login` | No | Authenticate and receive a JWT token |
-| `GET` | `/api/auth/me` | Yes | Fetch the currently authenticated user |
-| `GET` | `/api/readings?page=1&limit=20&date=YYYY-MM-DD` | Yes | Paginated list of the user's readings (optional date filter) |
-| `GET` | `/api/readings/:id` | Yes | Get a single reading owned by the user |
-| `POST` | `/api/readings` | Yes | Create a reading (`date`, `slot`, `value`) |
-| `PUT` | `/api/readings/:id` | Yes | Update a reading owned by the user |
-| `DELETE` | `/api/readings/:id` | Yes | Delete a reading owned by the user |
-| `GET` | `/api/reports?date=YYYY-MM-DD` | Yes | Daily, Month-to-date, and Previous Month summaries + chart data |
+## Screenshots
 
----
+| Login | Dashboard |
+| --- | --- |
+| ![Login](screenshots/01-login.png) | ![Dashboard](screenshots/02-dashboard.png) |
+
+| Validation | Paginated Readings |
+| --- | --- |
+| ![Validation](screenshots/03-validation.png) | ![Readings](screenshots/04-readings.png) |
+
+**Reports & Recharts Trend**
+![Reports](screenshots/05-reports.png)
 
 ## Notes
 
-### Assumptions
-- **Slot storage**: Meal slots are stored in PostgreSQL as canonical keys (`morning_fasting`, `after_breakfast`, `after_lunch`, `after_dinner`) with a `CHECK` constraint and mapped to display labels (`Morning (fasting)`, `After breakfast`, `After lunch`, `After dinner`). A `UNIQUE (user_id, reading_date, slot)` constraint enforces one reading per slot per day at the database level as well.
-- **Validation precedence**: When a date already has all 4 readings, submitting another reading returns `"You can add only 4 readings per day."`; when a date has 1–3 readings and a duplicate slot is submitted, it returns `"You already have <a/an> <Slot> reading for this date."`.
-- **Dates & timezones**: Readings are stored as PostgreSQL `DATE` columns (`YYYY-MM-DD`) and parsed as raw strings (OID `1082`) to prevent UTC-to-local off-by-one shifts. Future-date validation compares against the server's local calendar date.
-- **Password hashing**: `bcryptjs` is used instead of native `bcrypt` to ensure reliable installation across Windows and newer Node.js versions with zero native build toolchain dependencies; it produces standard bcrypt hashes (`$2a$`).
-- **Status badges**: Range badges (`Low`, `In range`, `Elevated`, `High`) and chart guide lines (`70` / `180 mg/dl`) are visual indicators only and are not medical advice.
+**Assumptions**
+- Slots are stored as fixed keys (`morning_fasting`, `after_breakfast`, `after_lunch`, `after_dinner`) with a Postgres `CHECK` constraint and a `UNIQUE (user_id, reading_date, slot)` constraint to prevent duplicates even under concurrent requests.
+- If a date already has 4 readings and someone tries to add another, the API returns `"You can add only 4 readings per day."` If it has 1–3 readings and a slot is repeated, it returns `"You already have <a/an> <Slot> reading for this date."`
+- Dates are stored as Postgres `DATE` values and read as plain `YYYY-MM-DD` strings so timezones don't shift days. Future-date checks compare against the server's local date.
+- Used `bcryptjs` instead of native `bcrypt` so `npm install` works cleanly on Windows without build tools. It still produces standard bcrypt hashes.
+- The `In range` / `Elevated` / `High` labels and chart lines (`70` / `180`) are just visual guides, not medical advice.
 
-### What I Would Improve With More Time
-- Store JWTs in `HttpOnly`, `Secure` cookies with refresh tokens instead of `localStorage`.
-- Add rate limiting (`express-rate-limit`), security headers (`helmet`), and request logging (`pino` / `morgan`).
-- Accept the user's IANA timezone from the client (or user profile) for future-date checks across regions.
-- Add React Testing Library component tests for the reading form modal and reports views, plus CSV/PDF export for sharing with a doctor.
-- Add Docker Compose setup, Redis caching for report summaries, and optional reminder notifications.
+**What I'd improve with more time**
+- Switch JWT storage from `localStorage` to `HttpOnly` cookies with refresh tokens.
+- Pass the user's timezone from the browser so future-date checks work accurately for users anywhere.
+- Add React Testing Library tests for the reading form and error states.
+- Add rate limiting, `helmet`, and CSV export for sharing logs with a doctor.
